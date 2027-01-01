@@ -50,11 +50,11 @@ export function Core() {
       pinLabels={Object.fromEntries(labels.map((label,i)=>[`pin${i+1}`,[label]]))}
       noConnect={["pin70","pin71","pin72","pin73","pin74"]}
       connections={Object.fromEntries(pins.flatMap((net,i)=>net ? [[`pin${i+1}`,`net.${net}`]]:[]))}/>
-    {bypass.map(([pcbX,pcbY], i)=><capacitor {...supply} key={i} name={`CMC${i+1}`}
+    {bypass.map(([pcbX,pcbY], i)=><capacitor {...supply} key={i} maxDecouplingTraceLength={i===4?4:2.5} name={`CMC${i+1}`}
       pcbX={pcbX} pcbY={pcbY} pcbRotation={pcbY<5?270:pcbY>15?90:pcbX>0?0:180}
       schX={i%7*2} schY={8-3*Math.floor(i/7)} schRotation={270}
       footprint="0402" capacitance="100nF" supplierPartNumbers={{jlcpcb:["C1525"]}}
-      connections={{pin1:i<11?"net.V33":"net.CORE_1V1",pin2:"net.GND"}}/>)}
+      connections={{pin2:"net.GND"}}/>)}
     {/* Escape from the QFN first, then fan out to the local capacitors.
         Coordinates here are relative to UMCU, not to individual pads. */}
     {[
@@ -63,8 +63,8 @@ export function Core() {
       [60,7,5.59,3.8],[76,8,-2.2,5.8],[59,9,5.5,3.4],
       [68,10,1,5.45],[69,11,0.6,5.4],[10,12,-5.8,0.2],
       [32,13,0.6,-5.4],[51,14,5.39,0.2],
-    ].map(([pin,cap,x,y])=><trace key={String(pin)} from={`UMCU.pin${pin}`} to={`CMC${cap}.pin1`}
-      thickness={0.14} maxLength={2.5} pcbPath={[{x,y}]}/>)}
+    ].map(([pin,cap,x,y])=><Fragment key={pin}><trace from={`UMCU.pin${pin}`} to={`CMC${cap}.pin1`}
+      thickness={0.14} maxLength={2.5} pcbPath={[{x,y}]}/></Fragment>)}
     <trace from="UMCU.pin61" to="CMR2.pin1" thickness={0.14} maxLength={5}
       pcbPath={[{x:3.8,y:5.4},{x:4.6,y:5.4},{x:4.8,y:5.6},{x:4.8,y:7.03}]}/>
     <trace from="UMCU.pin62" to="CMR0.pin2" thickness={0.18} maxLength={2}
@@ -89,7 +89,7 @@ export function Core() {
       pcbX={-3} pcbY={19.1} width={3.4} height={2.1}/>
     {/* Two adjacent switching return vias, independent RC filter return,
         and ground access immediately outside the exposed pad. */}
-    {[[-1.78,16.04],[-1.78,17.26],[0.55,16.59],[-6.5,12.25],[-5.5,12.25]].map(([x,y]) =>
+    {[[1.87,6.2],[-1.78,16.04],[-1.78,17.26],[0.55,16.59],[-6.5,12.25],[-5.5,12.25]].map(([x,y]) =>
       <Fragment key={y+":"+x}><via connectsTo="net.GND" pcbX={x} pcbY={y}
         holeDiameter={0.2} outerDiameter={0.45} fromLayer="top" toLayer="bottom" tented/></Fragment>)}
     <inductor {...supply} name="LMCU" inductance="3.3uH" pcbX={-3} pcbY={19.1} pcbRotation={180}
@@ -103,11 +103,11 @@ export function Core() {
     <resistor {...supply} name="RMCAV" schRotation={270} resistance="33" footprint="0402" pcbX={-0.62} pcbY={19.3} pcbRotation={270}
       schX={0} schY={2} supplierPartNumbers={{jlcpcb:["C25105"]}}
       connections={{pin1:"net.V33",pin2:"net.REG_AVDD"}}/>
-    {["V33","CORE_1V1","REG_AVDD","CORE_1V1"].map((net,i)=>
-      <capacitor {...supply} key={i} name={`CMR${i}`} capacitance="4.7uF" footprint="0402" manufacturerPartNumber="CL05A475MP5NRNC"
+    {[0,1,2,3].map(i=>
+      <capacitor {...supply} key={i} maxDecouplingTraceLength={i===2?5:3} name={`CMR${i}`} capacitance="4.7uF" footprint="0402" manufacturerPartNumber="CL05A475MP5NRNC"
         pcbX={[-3,-3,-0.62,-3][i]} pcbY={[16.04,17.26,17.1,3.65][i]} pcbRotation={i===2?270:0}
         schX={7+i*2} schY={2} schRotation={270} supplierPartNumbers={{jlcpcb:["C23733"]}}
-        connections={{pin1:`net.${net}`,pin2:"net.GND"}}/>)}
+        connections={{...(i===3 ? {pin1:"net.CORE_1V1"} : {}),pin2:"net.GND"}}/>)}
     <X322512MSB4SI {...clock} name="YMCU" pcbX={-6} pcbY={0} schX={2} schY={-2}
       connections={{pin1:"net.MCU_XIN",pin2:"net.GND",pin3:"net.MCU_XTAL",pin4:"net.GND"}}/>
     <resistor {...clock} name="RMCX" schRotation={180} footprint="0402" resistance="1k" pcbX={-3.2} pcbY={2.2}

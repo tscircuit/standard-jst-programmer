@@ -13,7 +13,7 @@ bun run typecheck
 node_modules/.bin/tsci build circuits/rev-e.circuit.tsx --pcb-png --schematic-png
 ```
 
-The check reads actual source port connectivity in generated Circuit JSON. It checks the two cable pinouts, JST signals, GPIO fanout, isolation paths, ADC inputs and presence of supplier IDs. TPMC0–2 are exposed copper. Placement has no electrical continuity guarantee.
+The check reads actual source port connectivity in generated Circuit JSON. It checks the two cable pinouts, JST signals, GPIO fanout, isolation paths, ADC inputs and presence of supplier IDs. It also checks the endpoints and lengths of 14 bypass traces and eight regulator traces in the PCB output. TPMC0–2 are exposed copper. Placement has no electrical continuity guarantee.
 
 ## Interface
 
@@ -33,6 +33,10 @@ The check reads actual source port connectivity in generated Circuit JSON. It ch
 | 46–47 | JD fault active low, VT power good |
 
 Use one lower-edge flex socket at a time. Pin 1 is on the left with the cable exiting down. J16 exposes P0–9 and H0–1. J24 exposes P0–15 and H0–3. Verify P0 continuity as well as VT and GND before energizing. J1 and J3 share SWD. Only J3 supplies TARGET. J2 and JP are omitted to avoid paralleling power outputs. Keep both VT and TARGET off for self-powered targets.
+
+## Routing status
+
+The processor has 22 explicit top-layer traces. The remaining connections require autorouting and copper checks. CMC5 has a ground via 0.86 mm from its return pad center. The 4 mm ground limit accommodates the router’s pad-to-pad preflight. Verify a short physical return to the via after routing. The supply-side limit remains 2.5 mm. Do not fabricate this placement.
 
 ## Open qualification work
 

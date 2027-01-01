@@ -56,5 +56,26 @@ for (let i=0; i<4; i++) {
 assert.equal(netAt("UEVT",6),"VT")
 assert.equal(netAt("UEVT",1),"GP33")
 assert.equal(netAt("UMCU",81),"GND")
-console.log(parts.length,"references, 48 GPIOs, 40 flex contacts and 16 isolation paths checked")
+// Check the emitted copper, including the pad IDs at both ends.
+const padNames = new Map(db.pcb_port.list().map(pad => {
+  const port = ports.find(p => p.source_port_id === pad.source_port_id)
+  const ref = parts.find(p => p.source_component_id === port?.source_component_id)?.name
+  return [pad.pcb_port_id, ref + "." + port?.pin_number]
+}))
+const expected = new Set([
+  ...[5,15,24,29,41,50,60,76,59,68,69,10,32,51].map((pin,i) => `UMCU.${pin} CMC${i+1}.1`),
+  "UMCU.61 CMR2.1", "UMCU.62 CMR0.2", "UMCU.63 LMCU.1", "UMCU.64 CMR0.1",
+  "UMCU.65 CMR1.1", "CMR1.1 LMCU.2", "CMR0.2 CMR1.2", "CMR2.1 RMCAV.2",
+])
+for (const trace of db.pcb_trace.list()) {
+  const first = trace.route[0], last = trace.route[trace.route.length-1]
+  if (first?.route_type !== "wire" || last?.route_type !== "wire" ||
+      !first.start_pcb_port_id || !last.end_pcb_port_id) continue
+  const pair = padNames.get(first.start_pcb_port_id) + " " + padNames.get(last.end_pcb_port_id)
+  if (!expected.delete(pair)) continue
+  const source = db.source_trace.list().find(t => t.source_trace_id === trace.source_trace_id)
+  assert(source && trace.trace_length && trace.trace_length <= (source.max_length ?? 5), pair)
+}
+assert.deepEqual([...expected], [], "missing processor traces")
+console.log(parts.length,"references, 48 GPIOs, 40 flex contacts, 16 isolation paths and 22 processor traces checked")
 assert.deepEqual(elements.filter(e => e.type.endsWith("_error")).map(e => "message" in e && e.message),[])
